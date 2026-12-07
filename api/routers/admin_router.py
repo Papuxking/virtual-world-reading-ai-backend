@@ -3,6 +3,7 @@ admin_router.py — Endpoints administrativos para el dashboard.
 Lista de jugadores, detalle, estadísticas, reinicio por tipología y reinicio total.
 Todos los endpoints requieren rol de administrador.
 """
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import List
 
@@ -25,7 +26,7 @@ from schemas import (
 from game_rules import DIFFICULTY_ORDER, score_rules
 from progression import juego_terminado, reevaluate_unlocks
 from auth import get_current_admin, hash_password
-from medallas import medallas_del_jugador
+from medallas import contar_medallas, medallas_del_jugador
 from workspaces import generate_temp_password, get_viewed_workspace, ids_jugadores
 
 router = APIRouter(prefix="/admin", tags=["Administración"])
@@ -164,6 +165,7 @@ def list_players(
             total_score=total_score or 0,
             total_sessions=total_sessions or 0,
             total_achievements=total_achievements or 0,
+            total_medals=contar_medallas(filas_slot),
             last_played_at=last_played,
             created_at=user.created_at,
             game_over=juego_terminado(filas_slot),
@@ -347,6 +349,12 @@ def get_admin_stats(
         .filter(PlayerAchievement.user_id.in_(jugadores))
         .scalar()
     )
+    # Las medallas no se guardan: salen del progreso de cada partida. Como los
+    # logros de arriba, cuentan todas las partidas, no solo la activa.
+    filas_por_slot = defaultdict(list)
+    for fila in db.query(PlayerTypologyProgress).filter(PlayerTypologyProgress.user_id.in_(jugadores)):
+        filas_por_slot[fila.slot_id].append(fila)
+    total_medals = sum(contar_medallas(filas) for filas in filas_por_slot.values())
 
     # Precisión promedio
     respuestas = (
@@ -385,6 +393,7 @@ def get_admin_stats(
         total_sessions=total_sessions or 0,
         total_points=total_points or 0,
         total_achievements=total_achievements or 0,
+        total_medals=total_medals,
         average_accuracy=avg_accuracy,
         sessions_by_typology={t: c for t, c in sessions_by_typ},
         activity_last_7_days=[

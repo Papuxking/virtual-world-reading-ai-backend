@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """
-Pone al día las pistas de cuatro logros con las reglas nuevas del juego.
+Pone al día las pistas de siete logros (y una medalla) con las reglas del juego.
 
     docker exec vw-api-1 python actualizar_pistas_logros.py            # simulacro
     docker exec vw-api-1 python actualizar_pistas_logros.py --apply    # aplicar
 
 Desde que las tipologías aprobadas se cierran, quien aprueba todo a la primera
 juega exactamente 4 lecturas. Por eso Lector ávido pasa a pedir 4 lecturas y
-las tres Estrellas, 6 aciertos acumulados en su nivel. El juego ya evalúa así
-los logros; este script cambia el texto que ve el alumno en el panel de logros
-(achievement_catalog.how_to_unlock).
+las tres Estrellas, 6 aciertos acumulados en su nivel. Además, las pistas de
+Perfeccionista, En mejora y Centurión no coincidían con lo que el servidor evalúa
+(achievements.py): 1 sesión perfecta, superar el mejor puntaje previo de la
+tipología y 100 puntos sumando los mejores. El juego ya evalúa así los logros;
+este script cambia el texto que ve el alumno en el panel de logros
+(achievement_catalog.how_to_unlock) y la descripción de la medalla de Centurión,
+que hablaba de 300 puntos (achievement_catalog.medal_description).
 
 Solo se cambia una pista si sigue teniendo el texto original: lo que se haya
 editado desde el dashboard no se pisa. Repetirlo no cambia nada.
@@ -45,6 +49,26 @@ PISTAS: dict[str, tuple[str, str]] = {
         "Obtener 100% de precisión en preguntas de nivel crítico en al menos 3 sesiones.",
         "Acumular 6 respuestas correctas de nivel crítico.",
     ),
+    "perfectionist": (
+        "Responder correctamente todas las preguntas en al menos 3 sesiones de lectura.",
+        "Responder correctamente las 6 preguntas de una sesión de lectura.",
+    ),
+    "improvement": (
+        "Completar al menos 3 sesiones de lectura mostrando un aumento progresivo de puntaje.",
+        "Superar en una sesión tu mejor puntaje previo en la misma tipología.",
+    ),
+    "centurion": (
+        "Superar los 300 puntos en la puntuación máxima de cualquier tipología.",
+        "Sumar 100 puntos entre tus mejores puntajes de las 4 tipologías.",
+    ),
+}
+
+# id del logro -> (descripción original de la medalla, descripción nueva)
+MEDALLAS: dict[str, tuple[str, str]] = {
+    "centurion": (
+        "Has roto la barrera de los 300 puntos de maestría.",
+        "Has superado los 100 puntos entre tus mejores marcas.",
+    ),
 }
 
 
@@ -57,6 +81,21 @@ def actualizar_pistas(db) -> dict[str, bool]:
             text(
                 "UPDATE achievement_catalog SET how_to_unlock = :ahora "
                 "WHERE id = :id AND how_to_unlock = :antes"
+            ),
+            {"id": id_, "ahora": ahora, "antes": antes},
+        )
+        cambios[id_] = resultado.rowcount == 1
+    return cambios
+
+
+def actualizar_medallas(db) -> dict[str, bool]:
+    """Igual que actualizar_pistas, para medal_description. No hace commit."""
+    cambios = {}
+    for id_, (antes, ahora) in MEDALLAS.items():
+        resultado = db.execute(
+            text(
+                "UPDATE achievement_catalog SET medal_description = :ahora "
+                "WHERE id = :id AND medal_description = :antes"
             ),
             {"id": id_, "ahora": ahora, "antes": antes},
         )
@@ -82,6 +121,9 @@ def main() -> int:
         for id_, cambio in cambios.items():
             estado = "actualizada" if cambio else "sin cambios (ya nueva, editada o inexistente)"
             print(f"  {id_:<18} {estado}")
+        for id_, cambio in actualizar_medallas(db).items():
+            estado = "actualizada" if cambio else "sin cambios (ya nueva, editada o inexistente)"
+            print(f"  {id_ + ' (medalla)':<18} {estado}")
         if not args.apply:
             db.rollback()
             print("\nSIMULACRO. No se ha modificado nada. Añade --apply para ejecutarlo.")

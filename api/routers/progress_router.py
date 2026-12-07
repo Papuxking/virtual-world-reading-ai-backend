@@ -886,11 +886,11 @@ def guardar_perfil(
         elegido = ALIAS_POR_ID.get(data.alias)
         if elegido is None:
             raise HTTPException(status_code=422, detail="El alias no existe")
-        lecturas = sum(fila.total_sessions or 0 for fila in filas)
-        if lecturas < elegido["lecturas"]:
+        puntos = sum(fila.best_score or 0 for fila in filas if fila.typology in DIFFICULTY_ORDER)
+        if puntos < elegido["puntos"]:
             raise HTTPException(
                 status_code=422,
-                detail=f"El alias {elegido['nombre']} requiere {elegido['lecturas']} lecturas completadas",
+                detail=f"El alias {elegido['nombre']} requiere {elegido['puntos']} puntos",
             )
     desbloqueados = elementos_desbloqueados(db, slot, filas)
     for item in data.vitrina:

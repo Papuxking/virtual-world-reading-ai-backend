@@ -150,3 +150,13 @@ def test_exportaciones_no_guardan_formulas():
 def test_imagenes_no_abren_plugins_ajenos():
     with pytest.raises(ValueError):
         resize_image_to_256(b'#define image_width 1\n#define image_height 1\nstatic char image_bits[] = { 0x00 };')
+
+
+def test_modo_debug_revela_la_respuesta_solo_con_la_variable(client, db, monkeypatch):
+    player, slot = crear_usuario(db)
+    reading = crear_lectura(db)
+    monkeypatch.setenv('VW_DEBUG_ANSWERS', '1')
+    data = client.get('/progress/next-reading', params={'typology': 'Narrativo'}, headers=cabeceras(player)).json()
+    esperadas = {q.id: q.correct_answer for q in reading.questions}
+    assert all(q['correct_answer'] == esperadas[q['id']] for q in data['questions'])
+    assert all('justification' not in q for q in data['questions'])

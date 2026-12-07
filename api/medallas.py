@@ -88,3 +88,8 @@ def medallas_del_jugador(filas) -> list[dict]:
         "attempts": None,
     })
     return medallas
+
+
+def contar_medallas(filas) -> int:
+    """Cuántas medallas ha ganado un slot (las de tipología y Gran lector)."""
+    return sum(1 for medalla in medallas_del_jugador(filas) if medalla["is_unlocked"])

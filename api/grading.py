@@ -1,4 +1,5 @@
 """Asignación, corrección y puntuación autoritativas. No acepta aciertos del cliente."""
+import os
 import secrets
 import uuid
 from collections import Counter
@@ -66,6 +67,10 @@ def assigned_payload(db, user_id, reading):
         'question_text': q.question_text,
         'answers': [{'letter': a.letter, 'answer_text': a.answer_text} for a in q.answers],
     } for q in (questions[qid] for qid in attempt.question_ids)]
+    # Solo para el modo debug del juego en local: nunca activar en producción.
+    if os.getenv('VW_DEBUG_ANSWERS') == '1':
+        for item in data['questions']:
+            item['correct_answer'] = questions[item['id']].correct_answer
     db.commit()
     return data
 

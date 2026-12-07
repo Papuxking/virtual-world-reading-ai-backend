@@ -472,7 +472,7 @@ export default function PlayerDetailPage() {
                     <div className="space-y-1 text-xs text-slate-500 dark:text-gray-400 font-semibold">
                       <p>🏆 Puntos: <span className="font-extrabold text-slate-700 dark:text-gray-300">{slot.total_score}</span></p>
                       <p>📖 Sesiones: <span className="font-extrabold text-slate-700 dark:text-gray-300">{slot.total_sessions}</span></p>
-                      <p>🏅 Logros: <span className="font-extrabold text-slate-700 dark:text-gray-300">{slot.total_achievements}</span></p>
+                      <p>🏆 Logros: <span className="font-extrabold text-slate-700 dark:text-gray-300">{slot.total_achievements}</span></p>
                     </div>
                   </div>
                   <div className="mt-3 pt-3 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">

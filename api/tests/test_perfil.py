@@ -67,6 +67,21 @@ def test_alias_suma_tipologias_y_vitrina_resuelta(client, db):
         _cache.clear()
 
 
+@pytest.mark.parametrize('puntos, alias, codigo', [
+    (99, 'interes', 422), (100, 'interes', 200), (999, 'conocimiento', 422), (1000, 'conocimiento', 200),
+])
+def test_alias_se_desbloquea_por_puntos(client, db, puntos, alias, codigo):
+    usuario, slot = crear_usuario(db)
+    filas = db.query(PlayerTypologyProgress).filter_by(slot_id=slot.id).all()
+    for fila, parte in zip(filas, (min(puntos, 300), max(0, min(puntos - 300, 300)),
+                                   max(0, min(puntos - 600, 300)), max(0, puntos - 900))):
+        fila.best_score = parte
+        fila.total_sessions = 1 if parte else 0
+    db.commit()
+    respuesta = client.put('/progress/profile', headers=cabeceras(usuario), json={'alias': alias, 'vitrina': []})
+    assert respuesta.status_code == codigo
+
+
 def test_no_hereda_desbloqueos_de_otro_slot(client, db):
     usuario, anterior = crear_usuario(db)
     anterior.is_active = False

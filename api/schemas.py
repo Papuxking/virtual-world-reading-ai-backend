@@ -4,7 +4,7 @@ Incluye schemas de lecturas, autenticación, progreso y administración.
 """
 from datetime import datetime
 from typing import Dict, List, Optional, Literal
-from pydantic import BaseModel, Field, EmailStr, field_validator
+from pydantic import BaseModel, Field, EmailStr, field_validator, model_serializer
 
 from workspaces import PALETA
 
@@ -99,9 +99,18 @@ class QuestionResponse(BaseModel):
     comprehension_level: str
     question_text: str
     answers: List[AnswerResponse]
+    # Solo con VW_DEBUG_ANSWERS=1 (modo debug local); si no, el campo no aparece.
+    correct_answer: Optional[str] = None
 
     class Config:
         from_attributes = True
+
+    @model_serializer(mode='wrap')
+    def _sin_respuesta_vacia(self, handler):
+        data = handler(self)
+        if data.get('correct_answer') is None:
+            data.pop('correct_answer', None)
+        return data
 
 
 class ReadingFullResponse(BaseModel):
@@ -476,6 +485,8 @@ class PlayerSummary(BaseModel):
     total_score: int = 0
     total_sessions: int = 0
     total_achievements: int = 0
+    # Medallas por desempeño (medallas.py): no son los logros.
+    total_medals: int = 0
     last_played_at: Optional[datetime] = None
     created_at: datetime
     # Agotó los intentos de una tipología sin aprobarla (ya no puede avanzar).
@@ -492,6 +503,7 @@ class AdminStatsResponse(BaseModel):
     total_sessions: int
     total_points: int
     total_achievements: int
+    total_medals: int = 0
     average_accuracy: float
     sessions_by_typology: dict
     activity_last_7_days: List[dict]

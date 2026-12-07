@@ -45,6 +45,7 @@ services:
       SYNC_SECRET_KEY: ${SYNC_SECRET_KEY:-}
       LECTURAIA_API_URL: ${LECTURAIA_API_URL:-http://lecturaia-backend-1:8000}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Configura .env}
+      VW_DEBUG_ANSWERS: ${VW_DEBUG_ANSWERS:-0}
       VW_DATA_ENCRYPTION_KEY: ${VW_DATA_ENCRYPTION_KEY:?Configura .env}
       AUTO_MIGRATE: "0"
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:5173}

@@ -1,5 +1,6 @@
-"""Pistas visibles de Lector ávido y las tres Estrellas, acordes a las reglas
-nuevas del juego (4 lecturas; 6 aciertos por nivel)."""
+"""Pistas visibles de los logros acordes a las reglas que evalúa el servidor
+(4 lecturas; 6 aciertos por nivel; 1 sesión perfecta; superar el mejor previo;
+100 puntos sumando los mejores) y descripción de la medalla de Centurión."""
 import sys
 
 import actualizar_pistas_logros as pistas
@@ -11,6 +12,8 @@ def _catalogo_antiguo(db):
     seed_achievements_catalog(db)
     for id_, (antes, _) in pistas.PISTAS.items():
         db.query(AchievementCatalog).filter_by(id=id_).update({"how_to_unlock": antes})
+    for id_, (antes, _) in pistas.MEDALLAS.items():
+        db.query(AchievementCatalog).filter_by(id=id_).update({"medal_description": antes})
     db.commit()
 
 
@@ -19,7 +22,23 @@ def _pista(db, id_):
     return db.query(AchievementCatalog).filter_by(id=id_).one().how_to_unlock
 
 
-def test_actualiza_las_cuatro_pistas(db):
+def test_actualiza_la_medalla_de_centurion(db):
+    _catalogo_antiguo(db)
+    assert pistas.actualizar_medallas(db) == {"centurion": True}
+    db.commit()
+    db.expire_all()
+    fila = db.query(AchievementCatalog).filter_by(id="centurion").one()
+    assert fila.medal_description == pistas.MEDALLAS["centurion"][1]
+    assert pistas.actualizar_medallas(db) == {"centurion": False}
+
+
+def test_el_catalogo_inicial_coincide_con_lo_que_evalua_el_servidor(db):
+    seed_achievements_catalog(db)
+    assert "300" not in _pista(db, "centurion") and "100" in _pista(db, "centurion")
+    assert "3 sesiones" not in _pista(db, "perfectionist") and "3 sesiones" not in _pista(db, "improvement")
+
+
+def test_actualiza_las_pistas(db):
     _catalogo_antiguo(db)
     assert pistas.actualizar_pistas(db) == {i: True for i in pistas.PISTAS}
     db.commit()
