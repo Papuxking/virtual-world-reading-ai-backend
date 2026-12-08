@@ -332,7 +332,10 @@ class NoteCreate(BaseModel):
     reading_id: int
     session_id: Optional[int] = None
     note_content: str = Field(..., min_length=1, max_length=10000)
-    note_type: str = Field(default="free_text")
+    # La base solo admite estos tres (CHECK en player_notes). Cualquier otro
+    # valor, como el «Pág. 1» que mandaba el juego, rompía el INSERT con un 500
+    # y la nota se perdía sin aviso; ahora se rechaza con un 422 claro.
+    note_type: Literal["free_text", "annotation", "margin_note"] = "free_text"
 
 
 class AchievementCreate(BaseModel):
